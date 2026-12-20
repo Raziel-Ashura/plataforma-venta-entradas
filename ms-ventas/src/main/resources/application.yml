@@ -38,3 +38,9 @@ management:
   endpoint:
     health:
       show-details: never
+
+app:
+  aws:
+    s3:
+      region: ${AWS_REGION:us-east-1}
+      bucket: ${S3_BUCKET:plataforma-venta-entradas-339713161614}
