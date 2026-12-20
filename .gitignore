@@ -1,0 +1,52 @@
+# Java y Maven
+**/target/
+*.class
+*.jar
+*.log
+
+# Node.js y React
+**/node_modules/
+**/dist/
+**/build/
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Credenciales AWS
+.aws/
+credentials
+
+# Oracle Cloud Wallet
+**/oracle-wallet/
+**/wallet/
+Wallet_*.zip
+*.sso
+*.p12
+*.jks
+*.keystore
+
+# Claves y certificados
+*.pem
+*.key
+*.ppk
+*.pfx
+
+# Configuraciones locales sensibles
+application-local.properties
+application-local.yml
+application-local.yaml
+secrets.json
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
