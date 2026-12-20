@@ -50,3 +50,6 @@ secrets.json
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Archivo de ejemplo RabbitMQ
+!infra/.env.rabbitmq.example

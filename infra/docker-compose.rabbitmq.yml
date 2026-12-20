@@ -1,0 +1,29 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4.4.2-management
+    container_name: plataforma-rabbitmq
+    hostname: plataforma-rabbitmq
+
+    env_file:
+      - path: .env.rabbitmq
+        format: raw
+
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+    networks:
+      - plataforma-net
+
+volumes:
+  rabbitmq-data:
+    external: true
+    name: plataforma-rabbitmq-data
+
+networks:
+  plataforma-net:
+    external: true
+    name: plataforma-venta-entradas-net
