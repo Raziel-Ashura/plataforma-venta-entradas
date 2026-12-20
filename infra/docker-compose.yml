@@ -1,0 +1,160 @@
+name: plataforma-venta-entradas
+
+services:
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: plataforma-rabbitmq
+    hostname: plataforma-rabbitmq
+
+    env_file:
+      - path: .env.rabbitmq
+        format: raw
+
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+    networks:
+      - plataforma-net
+
+  ms-eventos:
+    image: plataforma-venta-entradas/ms-eventos:1.0.0
+
+    build:
+      context: ../ms-eventos
+      dockerfile: Dockerfile
+
+    container_name: plataforma-ms-eventos
+
+    env_file:
+      - path: .env.oracle
+        format: raw
+
+    volumes:
+      - "${ORACLE_WALLET_PATH}:/app/oracle-wallet:ro"
+
+    ports:
+      - "127.0.0.1:8081:8081"
+
+    networks:
+      - plataforma-net
+
+  ms-ventas:
+    image: plataforma-venta-entradas/ms-ventas:1.1.0
+
+    build:
+      context: ../ms-ventas
+      dockerfile: Dockerfile
+
+    container_name: plataforma-ms-ventas
+
+    env_file:
+      - path: .env.oracle
+        format: raw
+
+    environment:
+      MS_EVENTOS_URL: http://plataforma-ms-eventos:8081
+      AWS_SHARED_CREDENTIALS_FILE: /app/.aws/credentials
+      AWS_CONFIG_FILE: /app/.aws/config
+      AWS_PROFILE: ${AWS_PROFILE}
+      AWS_REGION: ${AWS_REGION}
+      S3_BUCKET: ${S3_BUCKET}
+
+    volumes:
+      - "${ORACLE_WALLET_PATH}:/app/oracle-wallet:ro"
+      - "${AWS_CREDENTIALS_PATH}:/app/.aws:ro"
+
+    ports:
+      - "127.0.0.1:8082:8082"
+
+    depends_on:
+      ms-eventos:
+        condition: service_started
+
+    networks:
+      - plataforma-net
+
+  ms-mensajeria:
+    image: plataforma-venta-entradas/ms-mensajeria:1.0.0
+
+    build:
+      context: ../ms-mensajeria
+      dockerfile: Dockerfile
+
+    container_name: plataforma-ms-mensajeria
+
+    env_file:
+      - path: .env.oracle
+        format: raw
+      - path: .env.rabbitmq
+        format: raw
+
+    environment:
+      RABBITMQ_HOST: plataforma-rabbitmq
+      MS_VENTAS_URL: http://plataforma-ms-ventas:8082
+
+    volumes:
+      - "${ORACLE_WALLET_PATH}:/app/oracle-wallet:ro"
+
+    ports:
+      - "127.0.0.1:8083:8083"
+
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      ms-ventas:
+        condition: service_started
+
+    networks:
+      - plataforma-net
+
+  api-gateway:
+    image: plataforma-venta-entradas/api-gateway:1.1.0
+
+    build:
+      context: ../api-gateway
+      dockerfile: Dockerfile
+
+    container_name: plataforma-api-gateway
+
+    environment:
+      MS_EVENTOS_URL: http://plataforma-ms-eventos:8081
+      MS_VENTAS_URL: http://plataforma-ms-ventas:8082
+      MS_MENSAJERIA_URL: http://plataforma-ms-mensajeria:8083
+      ENTRA_ISSUER_URI: ${ENTRA_ISSUER_URI}
+      ENTRA_AUDIENCE: ${ENTRA_AUDIENCE}
+
+    ports:
+      - "${GATEWAY_BIND_ADDRESS}:8080:8080"
+
+    depends_on:
+      ms-eventos:
+        condition: service_started
+      ms-ventas:
+        condition: service_started
+      ms-mensajeria:
+        condition: service_started
+
+    networks:
+      - plataforma-net
+
+volumes:
+  rabbitmq-data:
+    external: true
+    name: plataforma-rabbitmq-data
+
+networks:
+  plataforma-net:
+    external: true
+    name: plataforma-venta-entradas-net
