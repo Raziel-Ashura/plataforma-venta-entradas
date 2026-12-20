@@ -5,6 +5,14 @@ spring:
   application:
     name: api-gateway
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${ENTRA_ISSUER_URI:https://login.microsoftonline.com/62e7dc0a-2a01-4a52-b62d-7534a8922016/v2.0}
+          audiences:
+            - ${ENTRA_AUDIENCE:c60ba4d5-f52b-42d7-93a2-b0d09f0dd6b5}
+
   cloud:
     gateway:
       server:
